@@ -1,0 +1,7 @@
+Studio CHRONOS II — validação realizada no ambiente de entrega
+ELF Linux x86-64 estático compilado com gcc -O2 -Wall -Wextra -static -s.
+12 testes unittest: 11 aprovados, 1 ignorado (PySide6 indisponível).
+REPAIR_OK: lacunas internas, preservação de aberturas e normais pareadas.
+Sintaxe Python e JS verificada; shell scripts verificados.
+Pendente: execução desktop Qt/WebEngine, QProcess real, captura X11, render GLB e avaliação de performance na MX450.
+GitHub: sem acesso; nenhuma publicação efetuada.

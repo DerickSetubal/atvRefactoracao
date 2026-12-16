@@ -1,0 +1,54 @@
+{
+  "source": "PRIMA_CAUSA_I_ROBIN_NATIVO.tar.gz",
+  "asset_manifest": [
+    {
+      "source": "robin.glb",
+      "clip": "Bird|air_fly_A0",
+      "frames": 32,
+      "cols": 6,
+      "rows": 6,
+      "cell": 512,
+      "atlas_width": 3072,
+      "atlas_height": 3072,
+      "mode": "albedo",
+      "duration": 1,
+      "version": 2,
+      "color_space": "srgb",
+      "normal_space": null
+    },
+    {
+      "source": "robin.glb",
+      "clip": "Bird|air_fly_A0",
+      "frames": 32,
+      "cols": 6,
+      "rows": 6,
+      "cell": 512,
+      "atlas_width": 3072,
+      "atlas_height": 3072,
+      "mode": "normal",
+      "duration": 1,
+      "version": 2,
+      "color_space": "linear",
+      "normal_space": "view_xyz"
+    }
+  ],
+  "sha256": {
+    "CHRONOS_ROBIN/robin.glb": "57a98aee487c1fb343999864b4d4855afa22414ce5abd6d51b35a820232ff749",
+    "assets/avis/atlas.png": "15bbf2436aa2b9de2547e4dda740de4dd003a1c8699bf5183fbd11652ce89955",
+    "assets/avis/normal.png": "d7a2e7bbb374000c05118b767bdbdc9baedc0b32a19e04ac168dbe0f727e521c",
+    "assets/avis/manifest.json": "cc1af5e2c8da7d15e641b9ec3ca2b709f3430c64402cc8a2bb6769d799aa346f"
+  },
+  "alpha_mismatch_pixels": 0,
+  "enclosed_alpha_zero_components_4_connected": 492,
+  "total_pixels_in_components": 1957,
+  "largest_component_pixels": 33,
+  "material_findings": {
+    "body": "OPAQUE; all 2048x2048 baseColor alpha 255",
+    "eyes": "OPAQUE; same texture",
+    "feather": "MASK cutoff 0.22534563415047404; texture contains alpha zero",
+    "prior_baker": "overrides feather alphaTest to 0; normal pass does not implement feather mask"
+  },
+  "interpretation": "Enclosed alpha-zero components may represent intentional gaps between feathers or feet. Exact dorsal hole not localized or attributed. No automatic correction to original assets.",
+  "source_files_compared": 51,
+  "source_mismatches": []
+}

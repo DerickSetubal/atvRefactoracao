@@ -1,0 +1,87 @@
+{
+  "backup_dir": "{project}/backups",
+  "three_vendor": "{studio}/vendor/node_modules/three",
+  "default_manifest": "assets/avis/manifest.json",
+  "commands": {
+    "play": {
+      "program": "bash",
+      "args": [
+        "{project}/Jogar_Robin.sh",
+        "--offline"
+      ],
+      "cwd": "{project}"
+    },
+    "bake": {
+      "program": "{python}",
+      "args": [
+        "{studio}/baker/server.py",
+        "--glb",
+        "{glb}",
+        "--output",
+        "{output}",
+        "--cell",
+        "{cell}",
+        "--cols",
+        "{cols}",
+        "--rows",
+        "{rows}",
+        "--frames",
+        "{frames}",
+        "--clip",
+        "{clip}",
+        "--vendor",
+        "{vendor}"
+      ],
+      "cwd": "{project}"
+    },
+    "validate": {
+      "program": "{python}",
+      "args": [
+        "{studio}/core/atlas_inspector.py",
+        "{manifest}"
+      ],
+      "cwd": "{project}"
+    },
+    "backup": {
+      "program": "{python}",
+      "args": [
+        "{studio}/core/backup.py",
+        "--project",
+        "{project}",
+        "--destination",
+        "{backup_dir}"
+      ],
+      "cwd": "{project}"
+    },
+    "build": {
+      "program": "make",
+      "args": [
+        "build-rust"
+      ],
+      "cwd": "{project}"
+    },
+    "export": {
+      "program": "{python}",
+      "args": [
+        "{studio}/core/release.py",
+        "--project",
+        "{project}",
+        "--output",
+        "{release_dir}"
+      ],
+      "cwd": "{project}"
+    },
+    "promote": {
+      "program": "{python}",
+      "args": [
+        "{studio}/core/promote.py",
+        "--project",
+        "{project}",
+        "--manifest",
+        "{manifest}",
+        "--confirm"
+      ],
+      "cwd": "{project}"
+    }
+  }
+}

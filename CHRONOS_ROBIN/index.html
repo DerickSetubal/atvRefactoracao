@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CHRONOS 01 — Robin Baker</title>
+<style>
+body{
+  margin:0;
+  font-family:monospace;
+  background:#111;
+  color:#eee;
+}
+#ui{
+  position:fixed;
+  left:16px;
+  top:16px;
+  width:360px;
+  background:#000c;
+  border:1px solid #444;
+  border-radius:10px;
+  padding:14px;
+  z-index:10;
+}
+label{display:block;margin-top:8px}
+select,input,button{
+  width:100%;
+  margin-top:4px;
+  margin-bottom:8px;
+  padding:8px;
+  background:#1d1d1d;
+  color:#eee;
+  border:1px solid #555;
+  border-radius:6px;
+}
+button{cursor:pointer}
+#log{
+  white-space:pre-wrap;
+  font-size:12px;
+  max-height:260px;
+  overflow:auto;
+  background:#0a0a0a;
+  padding:8px;
+  border-radius:6px;
+}
+canvas{display:block}
+</style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<div id="ui">
+  <div><b>CHRONOS 01 — ROBIN BAKER</b></div>
+
+  <label>Animation clip</label>
+  <select id="clip"></select>
+
+  <label>Frames</label>
+  <input id="frames" type="number" value="32" min="4" max="32">
+
+  <label>Cell size</label>
+  <select id="cell">
+    <option value="256">256</option>
+    <option value="384">384</option>
+    <option value="512" selected>512</option>
+  </select>
+
+  <label>Mode</label>
+  <select id="mode">
+    <option value="albedo">Albedo</option>
+    <option value="normal">Normal</option>
+    <option value="both" selected>Both</option>
+  </select>
+
+  <button id="btnLoad">Reload GLB</button>
+  <button id="btnBake">Bake Selected</button>
+
+  <div id="log">booting...</div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const logEl = document.getElementById('log');
+const clipEl = document.getElementById('clip');
+const framesEl = document.getElementById('frames');
+const cellEl = document.getElementById('cell');
+const modeEl = document.getElementById('mode');
+const btnLoad = document.getElementById('btnLoad');
+const btnBake = document.getElementById('btnBake');
+
+function log(...args){
+  logEl.textContent += "\n" + args.join(" ");
+  logEl.scrollTop = logEl.scrollHeight;
+  console.log(...args);
+}
+
+const renderer = new THREE.WebGLRenderer({
+  antialias:true,
+  alpha:true,
+  preserveDrawingBuffer:true
+});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x7b97b3);
+
+const camera = new THREE.PerspectiveCamera(40, innerWidth/innerHeight, 0.01, 100);
+camera.position.set(3.5, 1.4, 3.5);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0,0,0);
+controls.enableDamping = true;
+
+scene.add(new THREE.HemisphereLight(0xddeeff, 0x776655, 1.2));
+const sun = new THREE.DirectionalLight(0xfff4dd, 2.0);
+sun.position.set(4,5,3);
+scene.add(sun);
+
+// CHRONOS_LIGHTING_UPGRADE
+
+renderer.toneMappingExposure = 1.45;
+
+sun.intensity = 3.0;
+sun.color.set(0xfff4e5);
+
+const fillLight = new THREE.DirectionalLight(0xe5efff, 1.6);
+fillLight.position.set(-4, 2, 4);
+scene.add(fillLight);
+
+const rimLight = new THREE.DirectionalLight(0xffecd0, 2.0);
+rimLight.position.set(-2, 4, -4);
+scene.add(rimLight);
+
+const bounceLight = new THREE.HemisphereLight(
+    0xf5f8ff, 0xc6b9a5, 0.65
+);
+scene.add(bounceLight);
+
+
+let gltf = null;
+let model = null;
+let mixer = null;
+let clips = [];
+let currentAction = null;
+let basis = null;
+
+function clearModel(){
+  if(model){
+    scene.remove(model);
+    model.traverse(obj=>{
+      if(obj.geometry) obj.geometry.dispose?.();
+      if(obj.material){
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        mats.forEach(m=>m.dispose?.());
+      }
+    });
+  }
+  gltf = null;
+  model = null;
+  mixer = null;
+  clips = [];
+  currentAction = null;
+  basis = null;
+  clipEl.innerHTML = "";
+}
+
+async function loadGLB(){
+  clearModel();
+  logEl.textContent = "loading robin.glb ...";
+  const loader = new GLTFLoader();
+  gltf = await loader.loadAsync('./robin.glb');
+  model = gltf.scene;
+  scene.add(model);
+
+  // FEATHER_OPACITY_FIX
+  model.traverse(obj => {
+    if (!obj.isMesh) return;
+    const mats = Array.isArray(obj.material)
+      ? obj.material : [obj.material];
+
+    mats.forEach(m => {
+      if (!m || !/feather/i.test(m.name)) return;
+
+      m.transparent = false;
+      m.opacity = 1.0;
+      m.alphaTest = 0.0;
+      m.alphaHash = false;
+      m.alphaToCoverage = false;
+      m.depthWrite = true;
+      m.side = THREE.DoubleSide;
+      m.needsUpdate = true;
+    });
+  });
+
+
+  model.traverse(obj=>{
+    if(/^(Plane|Cylinder)(_|$)/i.test(obj.name)) obj.visible = false;
+  });
+
+  model.updateMatrixWorld(true);
+
+  clips = gltf.animations.slice();
+  if(!clips.length) throw new Error("GLB sem animacoes");
+
+  mixer = new THREE.AnimationMixer(model);
+
+  clips.forEach((c,i)=>{
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = c.name;
+    clipEl.appendChild(opt);
+  });
+
+  const idx = clips.findIndex(c=>c.name.includes('air_fly_A0'));
+  clipEl.value = String(idx >= 0 ? idx : 0);
+
+  basis = await computeBasis();
+  focusPreview();
+  log("GLB OK");
+  log("animations:", clips.length);
+  log("basis:", JSON.stringify({
+    center:[basis.center.x,basis.center.y,basis.center.z],
+    half:basis.half,
+    distance:basis.distance
+  }));
+}
+
+async function computeBasis(){
+  const clip = clips[Number(clipEl.value)];
+  const frames = Number(framesEl.value);
+  const box = new THREE.Box3();
+
+  mixer.stopAllAction();
+  const action = mixer.clipAction(clip);
+  action.reset();
+  action.play();
+
+  for(let i=0;i<frames;i++){
+    const t = clip.duration * (i / frames);
+    mixer.setTime(t);
+    model.updateMatrixWorld(true);
+
+    const b = new THREE.Box3().setFromObject(model, true);
+    box.union(b);
+  }
+
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  const side = Math.max(size.x, size.y, size.z);
+  const half = side * 0.62;
+  const distance = side * 3.2;
+
+  return {box, size, center, half, distance};
+}
+
+function focusPreview(){
+  if(!basis) return;
+  camera.position.set(
+    basis.center.x + basis.distance,
+    basis.center.y + basis.half * 0.25,
+    basis.center.z + basis.distance * 0.52
+  );
+  controls.target.copy(basis.center);
+  controls.update();
+}
+
+function setClipForPreview(){
+  const clip = clips[Number(clipEl.value)];
+  if(currentAction) currentAction.stop();
+  currentAction = mixer.clipAction(clip);
+  currentAction.reset();
+  currentAction.play();
+  return clip;
+}
+
+function restoreMaterials(store){
+  model.traverse(obj=>{
+    if(!obj.isMesh) return;
+    if(store.has(obj)) obj.material = store.get(obj);
+  });
+}
+
+// CHRONOS_BAKE_V2
+function swapForBake(mode){
+  const store = new Map();
+  model.traverse(obj=>{
+    if(!obj.isMesh) return;
+    store.set(obj,obj.material);
+    const convert = m => {
+      if(mode === 'normal') return new THREE.MeshNormalMaterial({
+        side:m.side, normalMap:m.normalMap || null,
+        normalScale:m.normalScale?.clone() || new THREE.Vector2(1,1),
+        normalMapType:m.normalMapType ?? THREE.TangentSpaceNormalMap,
+        flatShading:!!m.flatShading, toneMapped:false
+      });
+      return new THREE.MeshBasicMaterial({
+        color:m.color?.clone() || new THREE.Color(0xffffff),
+        map:m.map || null, alphaMap:m.alphaMap || null,
+        side:m.side, vertexColors:!!m.vertexColors,
+        transparent:false, opacity:1, alphaTest:m.alphaTest || 0,
+        depthWrite:true, toneMapped:false, fog:false
+      });
+    };
+    obj.material=Array.isArray(obj.material)?obj.material.map(convert):convert(obj.material);
+  });
+  return store;
+}
+function finishBake(store){
+  for(const [obj,original] of store){
+    const mats=Array.isArray(obj.material)?obj.material:[obj.material];
+    mats.forEach(m=>m.dispose()); obj.material=original;
+  }
+}
+function makeOrthoCam(center, half){
+  const cam = new THREE.OrthographicCamera(-half, half, half, -half, 0.01, 100);
+  cam.position.set(center.x + 10, center.y + 0.1, center.z);
+  cam.lookAt(center.x, center.y, center.z);
+  cam.updateProjectionMatrix();
+  return cam;
+}
+
+function readTargetToCanvas(rt, w, h, mode){
+  // r170 offscreen output is linear. Encode albedo once, never normals.
+  const encode = x => {const v=x/255; return Math.round(255*(v<=0.0031308?12.92*v:1.055*Math.pow(v,1/2.4)-0.055));};
+  const buf = new Uint8Array(w*h*4);
+  renderer.readRenderTargetPixels(rt, 0, 0, w, h, buf);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  const img = ctx.createImageData(w, h);
+
+  for(let y=0;y<h;y++){
+    for(let x=0;x<w;x++){
+      const src = ((h-1-y)*w + x) * 4;
+      const dst = (y*w + x) * 4;
+      img.data[dst+0] = mode === "albedo" ? encode(buf[src+0]) : buf[src+0];
+      img.data[dst+1] = mode === "albedo" ? encode(buf[src+1]) : buf[src+1];
+      img.data[dst+2] = mode === "albedo" ? encode(buf[src+2]) : buf[src+2];
+      img.data[dst+3] = buf[src+3];
+    }
+  }
+
+  ctx.putImageData(img, 0, 0);
+  return canvas;
+}
+
+function downloadBlob(name, blob){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+}
+
+async function bake(mode){
+  const clip = clips[Number(clipEl.value)];
+  const frames = Number(framesEl.value);
+  const cell = Number(cellEl.value);
+
+  if(!clip) throw new Error("Clip invalido");
+
+  model.position.y=0;
+  basis = await computeBasis();
+
+  const cols = Math.ceil(Math.sqrt(frames));
+  const rows = Math.ceil(frames / cols);
+
+  const atlas = document.createElement('canvas');
+  atlas.width = cols * cell;
+  atlas.height = rows * cell;
+  const actx = atlas.getContext('2d');
+
+  const rt = new THREE.WebGLRenderTarget(cell, cell, {
+    format: THREE.RGBAFormat,
+    type: THREE.UnsignedByteType,
+    depthBuffer: true,
+    stencilBuffer: false
+  });
+
+  const ortho = makeOrthoCam(basis.center, basis.half);
+
+  const oldBackground=scene.background;
+  const oldClear=renderer.getClearColor(new THREE.Color());
+  const oldAlpha=renderer.getClearAlpha();
+  scene.background=null;
+  const store=swapForBake(mode);
+  try {
+
+  mixer.stopAllAction();
+  const action = mixer.clipAction(clip);
+  action.reset();
+  action.play();
+
+  for(let i=0;i<frames;i++){
+    const t = clip.duration * (i / frames);
+    mixer.setTime(t);
+    model.updateMatrixWorld(true);
+
+    renderer.setRenderTarget(rt);
+    renderer.setClearColor(0x000000, 0);
+    renderer.clear(true, true, true);
+    renderer.render(scene, ortho);
+    renderer.setRenderTarget(null);
+
+    const frameCanvas = readTargetToCanvas(rt, cell, cell, mode);
+
+    const x = (i % cols) * cell;
+    const y = Math.floor(i / cols) * cell;
+    actx.drawImage(frameCanvas, x, y);
+    log(`frame ${i+1}/${frames} ${mode} t=${t.toFixed(3)}`);
+  }
+
+  } finally {
+    renderer.setRenderTarget(null);
+    renderer.setClearColor(oldClear,oldAlpha);
+    scene.background=oldBackground;
+    rt.dispose(); finishBake(store);
+    setClipForPreview();
+  }
+
+  atlas.toBlob(blob=>{
+    const safe = clip.name.replace(/[^a-z0-9_\-]+/gi,'_');
+    downloadBlob(`robin_v2_${safe}_${mode}_${atlas.width}x${atlas.height}.png`, blob);
+  }, 'image/png');
+
+  const manifest = {
+    source: 'robin.glb',
+    clip: clip.name,
+    frames,
+    cols,
+    rows,
+    cell,
+    atlas_width: atlas.width,
+    atlas_height: atlas.height,
+    mode, duration:clip.duration, version:2,
+    color_space:mode==='albedo'?'srgb':'linear',
+    normal_space:mode==='normal'?'view_xyz':null
+  };
+
+  downloadBlob(
+    `robin_v2_${clip.name.replace(/[^a-z0-9_\-]+/gi,'_')}_${mode}_manifest.json`,
+    new Blob([JSON.stringify(manifest, null, 2)], {type:'application/json'})
+  );
+}
+
+btnLoad.onclick = async ()=>{
+  try{
+    await loadGLB();
+    setClipForPreview();
+  }catch(err){
+    console.error(err);
+    log("LOAD FAIL:", err.message);
+  }
+};
+
+btnBake.onclick = async ()=>{
+  try{
+    const mode = modeEl.value;
+    log("=== BAKE START ===");
+    log("mode:", mode);
+    log("clip:", clips[Number(clipEl.value)]?.name ?? "none");
+    if(mode === 'both'){
+      await bake('albedo');
+      await bake('normal');
+    }else{
+      await bake(mode);
+    }
+    log("=== BAKE OK ===");
+  }catch(err){
+    console.error(err);
+    log("BAKE FAIL:", err.message);
+  }
+};
+
+clipEl.onchange = async ()=>{
+  if(!clips.length) return;
+  setClipForPreview();
+  basis = await computeBasis();
+  focusPreview();
+};
+
+window.addEventListener('resize', ()=>{
+  camera.aspect = innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+const clock = new THREE.Clock();
+let t = 0;
+function loop(){
+  requestAnimationFrame(loop);
+  const dt = Math.min(clock.getDelta(), 0.033);
+  t += dt;
+  if(mixer && currentAction){
+    mixer.update(dt);
+  }
+  if(model){
+    model.position.y = Math.sin(t*1.2)*0.02;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+}
+loop();
+
+await loadGLB();
+setClipForPreview();
+log("READY");
+</script>
+</body>
+</html>

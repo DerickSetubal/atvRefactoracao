@@ -1,0 +1,30 @@
+POLIGLOTA STUDIO / MVP — 16/12/2026
+10 testes Python aprovados; 1 teste Qt ignorado (PySide6 ausente).
+JS: REPAIR_OK; sintaxe baker e repair aprovada. Python compileall e bash -n aprovados.
+Não executados: GUI Qt, QProcess real, WebGL/GLB, compilação Rust, execução de release.
+Validação do atlas original AVIS real: 3072x3072, 32 frames, alphas idênticos.
+Teste HTTP e release usam fixtures; não correspondem a um bake gráfico nem binário real.
+Motor, GLB e assets da matriz não modificados pelo pacote; ver AUDITORIA_ROBIN.json.
+
+test_atlas_pair (test_core.Core.test_atlas_pair) ... ok
+test_backup (test_core.Core.test_backup) ... BACKUP src.go
+BACKUP_OK /tmp/tmpsgji7opq/project/backups/project_20261216_193944.zip
+BACKUP src.go
+BACKUP_OK /tmp/tmpsgji7opq/project/backups/project_20261216_193944_01.zip
+ok
+test_baker_http_staging (test_core.Core.test_baker_http_staging) ... ok
+test_config_paths_and_unknown (test_core.Core.test_config_paths_and_unknown) ... ok
+test_empty_frame (test_core.Core.test_empty_frame) ... ok
+test_mismatched_alpha (test_core.Core.test_mismatched_alpha) ... ok
+test_original_asset (test_core.Core.test_original_asset) ... ok
+test_path_escape (test_core.Core.test_path_escape) ... ok
+test_promote_backup (test_core.Core.test_promote_backup) ... PROMOTE_OK /tmp/tmpgs726tt9/project/assets/avis BACKUP /tmp/tmpgs726tt9/project/.studio/atlas-backups/avis_20261216_193947_beda2699
+ok
+test_release_allowlist (test_core.Core.test_release_allowlist) ... RELEASE_OK /tmp/tmpm54emz9r/release
+ok
+test_async_and_cancel (test_qt.QtProcess.test_async_and_cancel) ... skipped 'PySide6 indisponível'
+
+----------------------------------------------------------------------
+Ran 11 tests in 3.800s
+
+OK (skipped=1)

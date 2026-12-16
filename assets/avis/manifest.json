@@ -1,0 +1,32 @@
+[
+  {
+    "source": "robin.glb",
+    "clip": "Bird|air_fly_A0",
+    "frames": 32,
+    "cols": 6,
+    "rows": 6,
+    "cell": 512,
+    "atlas_width": 3072,
+    "atlas_height": 3072,
+    "mode": "albedo",
+    "duration": 1,
+    "version": 2,
+    "color_space": "srgb",
+    "normal_space": null
+  },
+  {
+    "source": "robin.glb",
+    "clip": "Bird|air_fly_A0",
+    "frames": 32,
+    "cols": 6,
+    "rows": 6,
+    "cell": 512,
+    "atlas_width": 3072,
+    "atlas_height": 3072,
+    "mode": "normal",
+    "duration": 1,
+    "version": 2,
+    "color_space": "linear",
+    "normal_space": "view_xyz"
+  }
+]

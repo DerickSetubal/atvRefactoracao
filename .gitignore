@@ -1,0 +1,11 @@
+build/
+host_renderer/target/
+CHRONOS_ROBIN/*.glb
+*.bak
+
+simcore/coverage.out
+
+/audit.log
+/simcore/coverage.out
+__pycache__/
+*.pyc
